@@ -9,6 +9,7 @@ mkdir -p deps fonts out
 [ -d deps/ArduinoJson ] || git clone -q --depth 1 https://github.com/bblanchon/ArduinoJson deps/ArduinoJson
 [ -f fonts/nunito700.ttf ] || curl -sL -o fonts/nunito700.ttf https://fonts.gstatic.com/s/nunito/v32/XRXI3I6Li01BKofiOc5wtlZ2di8HDFwmRTM.ttf
 [ -f fonts/nunito800.ttf ] || curl -sL -o fonts/nunito800.ttf https://fonts.gstatic.com/s/nunito/v32/XRXI3I6Li01BKofiOc5wtlZ2di8HDDsmRTM.ttf
+[ -f fonts/fraunces600.ttf ] || curl -sL -o fonts/fraunces600.ttf "https://fonts.gstatic.com/s/fraunces/v40/6NUh8FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0K7iN7hzFUPJH58nib1603gg7S2nfgRYIcaRyjDg.ttf"
 [ -f fonts/notoemoji.ttf ] || curl -sL -o fonts/notoemoji.ttf https://fonts.gstatic.com/s/notoemoji/v65/bMrnmSyK7YY-MEu6aWjPDs-ar6uWaGWuob-Z0jwv.ttf
 if [ ! -f deps/build/liblvgl.a ]; then
   cmake -S deps/lvgl -B deps/build -DLV_BUILD_CONF_PATH="$PWD/lv_conf.h" -DCONFIG_LV_BUILD_EXAMPLES=OFF -DCONFIG_LV_BUILD_DEMOS=OFF -DCMAKE_BUILD_TYPE=Release >/dev/null

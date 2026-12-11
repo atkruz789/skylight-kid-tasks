@@ -24,13 +24,24 @@ template:
           tasks: >-
             {%- set ns = namespace(items=[]) -%}
             {%- for c in state_attr('sensor.skylight_alex_chores_today', 'chores') or [] -%}
+              {#- Routines run at BYHOUR 6 / 14 / 20 for morning / afternoon / evening. -#}
+              {%- set rr = c.recurrence_rrule or '' -%}
+              {%- if 'BYHOUR=' in rr -%}
+                {%- set hr = rr.split('BYHOUR=')[1].split(';')[0].split(',')[0] | int(-1) -%}
+              {%- elif c.start_time -%}
+                {%- set hr = c.start_time[:2] | int(-1) -%}
+              {%- else -%}
+                {%- set hr = -1 -%}
+              {%- endif -%}
+              {%- set sec = 'c' if not c.routine else ('m' if hr < 12 else ('a' if hr < 17 else 'e')) -%}
               {%- set ns.items = ns.items + [{
                 'u': c.id | string,
                 't': c.summary or 'Task',
                 'e': (c.emoji or '') | replace('\ufe0f', ''),
                 'd': (c.status in ['complete', 'completed']) or (c.completed_on is not none) or (c.completed_at is not none),
                 'p': c.reward_points | int(0),
-                'h': c.start_time or ''
+                'h': c.start_time or '',
+                's': sec
               }] -%}
             {%- endfor -%}
             T{{ {'tasks': ns.items} | to_json }}

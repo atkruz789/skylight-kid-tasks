@@ -20,10 +20,13 @@ esphome:
             s.kid_name = "${kid_name}";
             s.color = lv_color_hex(${kid_color});
             s.fonts.name = id(name_font)->get_lv_font();
+            s.fonts.heading = id(heading_font)->get_lv_font();
             s.fonts.body = id(body_font)->get_lv_font();
             s.fonts.small = id(small_font)->get_lv_font();
+            s.fonts.tiny = id(tiny_font)->get_lv_font();
             s.fonts.emoji = id(emoji_font)->get_lv_font();
             s.fonts.emoji_small = id(emoji_small_font)->get_lv_font();
+            s.fonts.emoji_tiny = id(emoji_tiny_font)->get_lv_font();
             kid_tasks::build(lv_screen_active(), kid_tasks::LAYOUT_ROUND);
 
 esp32:
@@ -97,7 +100,7 @@ font:
     glyphsets: [GF_Latin_Core]
   - file: "gfonts://Nunito@700"
     id: body_font
-    size: 22
+    size: 20
     bpp: 4
     glyphsets: [GF_Latin_Core]
   - file: "gfonts://Nunito@700"
@@ -105,9 +108,19 @@ font:
     size: 16
     bpp: 4
     glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Nunito@700"
+    id: tiny_font
+    size: 14
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Fraunces@600"
+    id: heading_font
+    size: 18
+    bpp: 4
+    glyphs: [" ACEMefghinorstv"]
   - file: "gfonts://Noto Emoji@500"
     id: emoji_font
-    size: 34
+    size: 30
     bpp: 4
     glyphs:
       - "🛏"
@@ -198,9 +211,17 @@ font:
       - "🚽"
   - file: "gfonts://Noto Emoji@500"
     id: emoji_small_font
-    size: 18
+    size: 20
     bpp: 4
-    glyphs: ["⭐"]
+    glyphs:
+      - "⭐"
+  - file: "gfonts://Noto Emoji@500"
+    id: emoji_tiny_font
+    size: 14
+    bpp: 4
+    glyphs:
+      - "✔"
+      - "⭐"
 
 lvgl:
   displays: main_display

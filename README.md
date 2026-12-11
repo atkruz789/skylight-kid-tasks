@@ -12,7 +12,9 @@ Skylight cloud  <->  Home Assistant (Skylight integration)  <->  ESPHome display
 
 ## What it looks like
 
-A Skylight-style chore view for one kid: their profile color, an avatar with a progress ring, white chore cards with the chore's emoji, and a round check on the right. When every chore is done, a "Great job" screen shows for a few seconds.
+A Skylight-style chore column for one kid: their avatar with a done count and star total, the Morning / Afternoon / Evening / Chores circles (tap one to hide or show that section), serif section headings, and chore rows that fill with the kid's profile color when they're checked. The round screen shows one chore at a time. When every chore is done, a "Great job" screen shows for a few seconds.
+
+Routines are sorted into Morning, Afternoon and Evening from the time Skylight stores on them. Everything else goes under Chores.
 
 | 7" CrowPanel | Round 1.28" | All done |
 |---|---|---|

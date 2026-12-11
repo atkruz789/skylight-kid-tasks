@@ -10,7 +10,7 @@ inline bool parse_into(const std::string &raw_value, std::vector<Task> &out) {
   JsonDocument d;
   if (deserializeJson(d, raw_value.substr(1))) return false;
   for (JsonObject o : d["tasks"].as<JsonArray>()) {
-    Task t; t.uid = o["u"] | ""; t.title = o["t"] | ""; t.emoji = o["e"] | ""; t.time = o["h"] | "";
+    Task t; t.uid = o["u"] | ""; t.title = o["t"] | ""; t.emoji = o["e"] | ""; t.time = o["h"] | ""; { const char *sc = o["s"] | "c"; t.section = sc[0] ? sc[0] : 'c'; }
     t.done = o["d"] | false; t.points = o["p"] | 0; out.push_back(t);
   }
   return true;
@@ -25,7 +25,7 @@ static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *px) {
   lv_display_flush_ready(d);
 }
 static std::string slurp(const char *p) { std::ifstream f(p, std::ios::binary); return {std::istreambuf_iterator<char>(f), {}}; }
-static std::string F700, F800, FEMO;
+static std::string F700, F800, FEMO, FSERIF;
 static const lv_font_t *ttf(const std::string &data, int px) { return lv_tiny_ttf_create_data(data.data(), data.size(), px); }
 
 static void save(const char *path) {
@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
   int extra = argc > 6 ? atoi(argv[6]) : 0;
   bool round = mode == "round";
   W = round ? 240 : (mode == "small" ? 480 : 800); H = round ? 240 : (mode == "small" ? 320 : 480);
-  F700 = slurp("fonts/nunito700.ttf"); F800 = slurp("fonts/nunito800.ttf"); FEMO = slurp("fonts/notoemoji.ttf");
+  F700 = slurp("fonts/nunito700.ttf"); F800 = slurp("fonts/nunito800.ttf"); FEMO = slurp("fonts/notoemoji.ttf"); FSERIF = slurp("fonts/fraunces600.ttf");
   lv_init();
   fb.assign(W * H * 4, 0);
   lv_display_t *d = lv_display_create(W, H);
@@ -51,12 +51,16 @@ int main(int argc, char **argv) {
   lv_display_set_flush_cb(d, flush_cb);
   auto &s = kid_tasks::state();
   s.kid_name = name; s.color = lv_color_hex(color);
+  auto &f = s.fonts;
   if (round) {
-    s.fonts = {ttf(F800, 26), ttf(F700, 22), ttf(F700, 16), ttf(FEMO, 34), ttf(FEMO, 18)};
+    f.name = ttf(F800, 26); f.heading = ttf(FSERIF, 18); f.body = ttf(F700, 20); f.small = ttf(F700, 16);
+    f.tiny = ttf(F700, 14); f.emoji = ttf(FEMO, 30); f.emoji_small = ttf(FEMO, 20); f.emoji_tiny = ttf(FEMO, 14);
   } else if (mode == "small") {
-    s.fonts = {ttf(F800, 28), ttf(F700, 22), ttf(F700, 16), ttf(FEMO, 26), ttf(FEMO, 20)};
+    f.name = ttf(F800, 28); f.heading = ttf(FSERIF, 20); f.body = ttf(F700, 17); f.small = ttf(F700, 14);
+    f.tiny = ttf(F700, 12); f.emoji = ttf(FEMO, 26); f.emoji_small = ttf(FEMO, 18); f.emoji_tiny = ttf(FEMO, 12);
   } else {
-    s.fonts = {ttf(F800, 36), ttf(F700, 28), ttf(F700, 20), ttf(FEMO, 34), ttf(FEMO, 26)};
+    f.name = ttf(F800, 40); f.heading = ttf(FSERIF, 26); f.body = ttf(F700, 20); f.small = ttf(F700, 16);
+    f.tiny = ttf(F700, 13); f.emoji = ttf(FEMO, 32); f.emoji_small = ttf(FEMO, 22); f.emoji_tiny = ttf(FEMO, 14);
   }
   kid_tasks::set_json(json);
   kid_tasks::state().current = extra > 0 ? extra : 0;
