@@ -1,0 +1,60 @@
+# Shared by every board: Wi-Fi, the link to Home Assistant, and the task logic.
+# A board file must set these substitutions:
+#   kid_name:      shown on screen, e.g. "Alex"
+#   tasks_sensor:  the template sensor from home-assistant/skylight_kid_tasks.yaml
+#   todo_entity:   the Skylight integration's chore list for this kid
+esphome:
+  includes:
+    - common/kid_tasks.h
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            kid_tasks::state().on_toggle = [](const std::string &uid, bool done) {
+              id(toggle_task)->execute(uid, done);
+            };
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "${kid_name} Tasks Setup"
+
+captive_portal:
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+json:
+
+text_sensor:
+  - platform: homeassistant
+    id: tasks_json
+    entity_id: ${tasks_sensor}
+    attribute: tasks
+    internal: true
+    on_value:
+      - lambda: kid_tasks::set_json(x);
+
+script:
+  - id: toggle_task
+    mode: queued
+    parameters:
+      uid: string
+      done: bool
+    then:
+      # Needs "Allow the device to perform Home Assistant actions" turned on
+      # for this device in Home Assistant (Settings > Devices > ESPHome).
+      - homeassistant.action:
+          action: todo.update_item
+          data:
+            entity_id: ${todo_entity}
+            item: !lambda return uid;
+            status: !lambda 'return done ? "completed" : "needs_action";'

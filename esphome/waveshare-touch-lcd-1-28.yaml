@@ -1,0 +1,141 @@
+# Waveshare ESP32-S3-Touch-LCD-1.28 (round 240x240, CST816 touch, Li-ion header).
+# Shows one scrolling list; tap a task to check it. Not yet tested on a real board.
+# Note: the ESP32-S3-LCD-1.28-B (metal case) has NO touch screen; get the "Touch" model.
+substitutions:
+  device_name: alex-tasks-mini
+  kid_name: Alex
+  tasks_sensor: sensor.alex_esp_tasks
+  todo_entity: todo.skylight_alex_chores
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${kid_name} Tasks Mini
+  on_boot:
+    - priority: -200
+      then:
+        - lambda: |-
+            auto &s = kid_tasks::state();
+            s.list = kid_tasks::raw(id(task_list));
+            s.header = kid_tasks::raw(id(header_label));
+            s.font = id(task_font)->get_lv_font();
+            s.row_height = 52;
+            kid_tasks::render();
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: quad
+
+packages:
+  common: !include common/kid-tasks.yaml
+
+spi:
+  clk_pin: 10
+  mosi_pin: 11
+  miso_pin: 12
+
+i2c:
+  sda: 6
+  scl: 7
+
+output:
+  - platform: ledc
+    pin: 2
+    id: backlight_pwm
+
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: Backlight
+    id: backlight
+    restore_mode: ALWAYS_ON
+
+display:
+  - platform: mipi_spi
+    model: GC9A01A
+    id: main_display
+    cs_pin: 9
+    dc_pin: 8
+    reset_pin: 14
+    invert_colors: true
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: cst816
+    id: main_touch
+    display: main_display
+    interrupt_pin: 5
+    reset_pin: 13
+    on_release:
+      - if:
+          condition: lvgl.is_paused
+          then:
+            - lvgl.resume:
+            - light.turn_on: backlight
+
+# Battery: 200k/100k divider on GPIO1, so multiply by 3.
+sensor:
+  - platform: adc
+    pin: 1
+    name: Battery voltage
+    id: battery_voltage
+    attenuation: 12db
+    filters:
+      - multiply: 3.0
+    update_interval: 60s
+
+font:
+  - file: "gfonts://Nunito@700"
+    id: task_font
+    size: 20
+  - file: "gfonts://Nunito@800"
+    id: title_font
+    size: 22
+
+lvgl:
+  displays: main_display
+  touchscreens: main_touch
+  buffer_size: 100%
+  on_idle:
+    timeout: 45s
+    then:
+      - light.turn_off: backlight
+      - lvgl.pause:
+  pages:
+    - id: main_page
+      bg_color: 0x101418
+      widgets:
+        - label:
+            align: TOP_MID
+            y: 18
+            text: "${kid_name}"
+            text_font: title_font
+            text_color: 0xFFFFFF
+        - label:
+            id: header_label
+            align: TOP_MID
+            y: 44
+            text: ""
+            text_font: task_font
+            text_color: 0xFFC107
+        - obj:
+            id: task_list
+            align: TOP_MID
+            y: 72
+            width: 180
+            height: 150
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 2
+            layout:
+              type: flex
+              flex_flow: column
+              pad_row: 6
+            widgets: []
+            scrollbar_mode: "OFF"

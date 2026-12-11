@@ -1,0 +1,35 @@
+# Home Assistant package: one compact task feed per kid for the ESPHome displays.
+#
+# Needs the Skylight integration (HACS): https://github.com/MegaTheLEGEND/skylight_calendar
+# Copy this file to /config/packages/ and add to configuration.yaml:
+#   homeassistant:
+#     packages: !include_dir_named packages
+#
+# Copy the block below once per kid. Change three things:
+#   name / unique_id      -> the sensor the display reads (tasks_sensor in ESPHome)
+#   sensor.skylight_alex_chores_today (2 places) -> that kid's "chores today" sensor from the Skylight integration
+#                            (find it under Settings > Devices > your Skylight frame)
+#
+# The output starts with "T" on purpose, so Home Assistant keeps it as text
+# instead of turning it back into a list.
+template:
+  - sensor:
+      - name: "Alex ESP tasks"
+        unique_id: alex_esp_tasks
+        icon: mdi:format-list-checks
+        state: >-
+          {%- set chores = state_attr('sensor.skylight_alex_chores_today', 'chores') or [] -%}
+          {{ chores | selectattr('completed_on') | list | count }}/{{ chores | count }}
+        attributes:
+          tasks: >-
+            {%- set ns = namespace(items=[]) -%}
+            {%- for c in state_attr('sensor.skylight_alex_chores_today', 'chores') or [] -%}
+              {%- set ns.items = ns.items + [{
+                'u': c.id | string,
+                't': c.summary or 'Task',
+                'd': (c.status in ['complete', 'completed']) or (c.completed_on is not none) or (c.completed_at is not none),
+                'p': c.reward_points | int(0),
+                'h': c.start_time or ''
+              }] -%}
+            {%- endfor -%}
+            T{{ {'tasks': ns.items} | to_json }}
