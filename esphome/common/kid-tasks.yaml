@@ -1,6 +1,7 @@
 # Shared by every board: Wi-Fi, the link to Home Assistant, and the task logic.
 # A board file must set these substitutions:
 #   kid_name:      shown on screen, e.g. "Alex"
+#   kid_color:     the kid's profile color, e.g. "0x8E7CC3"
 #   tasks_sensor:  the template sensor from home-assistant/skylight_kid_tasks.yaml
 #   todo_entity:   the Skylight integration's chore list for this kid
 esphome:
@@ -29,8 +30,7 @@ api:
     key: !secret api_encryption_key
 
 ota:
-  - platform: esphome
-    password: !secret ota_password
+  - platform: esphome   # encrypted with the api key above
 
 json:
 

@@ -1,10 +1,11 @@
 # Elecrow CrowPanel Advance 7.0" (ESP32-S3, 800x480, GT911 touch).
 # Written for hardware V1.3 to V1.5 (check the silkscreen). Not yet tested on a real board.
 substitutions:
-  device_name: alex-tasks
-  kid_name: Alex
-  tasks_sensor: sensor.alex_esp_tasks
-  todo_entity: todo.skylight_alex_chores
+  device_name: emma-tasks
+  kid_name: Emma
+  kid_color: "0x8E7CC3"   # match the kid's profile color in Skylight
+  tasks_sensor: sensor.emma_esp_tasks
+  todo_entity: todo.skylight_emma_chores
 
 esphome:
   name: ${device_name}
@@ -13,17 +14,15 @@ esphome:
     - priority: -200
       then:
         - lambda: |-
-              auto &s = kid_tasks::state();
-              s.list = kid_tasks::raw(id(task_list));
-              s.header = kid_tasks::raw(id(header_label));
-              s.font = id(task_font)->get_lv_font();
-              s.row_height = 72;
-              s.on_all_done = [](bool all) {
-                auto *l = kid_tasks::raw(id(all_done_label));
-                if (all) lv_obj_remove_flag(l, LV_OBJ_FLAG_HIDDEN);
-                else lv_obj_add_flag(l, LV_OBJ_FLAG_HIDDEN);
-              };
-              kid_tasks::render();
+            auto &s = kid_tasks::state();
+            s.kid_name = "${kid_name}";
+            s.color = lv_color_hex(${kid_color});
+            s.fonts.name = id(name_font)->get_lv_font();
+            s.fonts.body = id(body_font)->get_lv_font();
+            s.fonts.small = id(small_font)->get_lv_font();
+            s.fonts.emoji = id(emoji_font)->get_lv_font();
+            s.fonts.emoji_small = id(emoji_small_font)->get_lv_font();
+            kid_tasks::build(lv_screen_active(), kid_tasks::LAYOUT_LIST);
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -59,8 +58,6 @@ touchscreen:
     id: main_touch
     i2c_id: bus_a
     display: main_display
-    on_release:
-      - script.execute: wake_screen
 
 # The backlight is run by a small coprocessor at I2C 0x30 on V1.3+:
 # 0 is brightest, 244 dimmest, 245 off.
@@ -68,92 +65,152 @@ number:
   - platform: template
     name: Screen brightness
     id: brightness
-    min_value: 0
+    min_value: 5
     max_value: 100
     step: 5
     initial_value: 80
     restore_value: true
     optimistic: true
     on_value:
-      - lambda: |-
-          uint8_t level = x <= 0 ? 245 : (uint8_t) (244 - (x / 100.0f) * 244);
-          id(bus_a).write(0x30, &level, 1);
+      - script.execute: backlight_on
 
 script:
-  - id: wake_screen
-    mode: restart
+  - id: backlight_on
     then:
       - lambda: |-
           uint8_t level = (uint8_t) (244 - (id(brightness).state / 100.0f) * 244);
           id(bus_a).write(0x30, &level, 1);
-      - lvgl.resume:
-      - delay: 5min
+  - id: backlight_off
+    then:
       - lambda: |-
           uint8_t off = 245;
           id(bus_a).write(0x30, &off, 1);
-      - lvgl.pause:
 
 font:
-  - file: "gfonts://Nunito@700"
-    id: task_font
-    size: 34
   - file: "gfonts://Nunito@800"
-    id: title_font
-    size: 48
+    id: name_font
+    size: 36
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Nunito@700"
+    id: body_font
+    size: 28
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Nunito@700"
+    id: small_font
+    size: 20
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Noto Emoji@500"
+    id: emoji_font
+    size: 34
+    bpp: 4
+    glyphs:
+      - "🛏"
+      - "🪥"
+      - "🦷"
+      - "🚿"
+      - "🛁"
+      - "🧼"
+      - "👕"
+      - "👖"
+      - "🧦"
+      - "👟"
+      - "🧥"
+      - "🧤"
+      - "🧺"
+      - "🧹"
+      - "🧽"
+      - "🗑"
+      - "♻"
+      - "🍽"
+      - "🥣"
+      - "🍴"
+      - "🥪"
+      - "🍎"
+      - "🥦"
+      - "🍳"
+      - "🥛"
+      - "🐶"
+      - "🐱"
+      - "🐟"
+      - "🐠"
+      - "🐹"
+      - "🐰"
+      - "🐦"
+      - "🐾"
+      - "🌱"
+      - "🌻"
+      - "🪴"
+      - "💧"
+      - "📚"
+      - "📖"
+      - "✏"
+      - "📝"
+      - "🎒"
+      - "🏫"
+      - "🎹"
+      - "🎸"
+      - "🎻"
+      - "🥁"
+      - "⚽"
+      - "🏀"
+      - "⚾"
+      - "🏈"
+      - "🎾"
+      - "🏊"
+      - "🚲"
+      - "🛹"
+      - "🧸"
+      - "🧩"
+      - "🎮"
+      - "📺"
+      - "💤"
+      - "🌙"
+      - "☀"
+      - "⭐"
+      - "🏠"
+      - "🚪"
+      - "🛋"
+      - "🎨"
+      - "✂"
+      - "📦"
+      - "🚗"
+      - "💊"
+      - "🧴"
+      - "⏰"
+      - "🙏"
+      - "💪"
+      - "🎵"
+      - "🧘"
+      - "🏃"
+      - "🤸"
+      - "🍪"
+      - "🧁"
+      - "💰"
+      - "🛒"
+      - "🪣"
+      - "🧻"
+      - "🚽"
+  - file: "gfonts://Noto Emoji@500"
+    id: emoji_small_font
+    size: 26
+    bpp: 4
+    glyphs: ["⭐"]
 
 lvgl:
   displays: main_display
   touchscreens: main_touch
   buffer_size: 25%
-  style_definitions:
-    - id: screen_bg
-      bg_color: 0x101418
-      text_color: 0xFFFFFF
+  # Screen sleeps after 5 minutes without a touch; a tap wakes it.
   on_idle:
     timeout: 5min
     then:
+      - script.execute: backlight_off
       - lvgl.pause:
+          show_snow: false
   on_resume:
-    - script.execute: wake_screen
+    - script.execute: backlight_on
   pages:
     - id: main_page
-      styles: screen_bg
-      widgets:
-        - label:
-            id: kid_label
-            x: 24
-            y: 16
-            text: "${kid_name}'s tasks"
-            text_font: title_font
-            text_color: 0xFFFFFF
-        - label:
-            id: header_label
-            align: TOP_RIGHT
-            x: -24
-            y: 30
-            text: ""
-            text_font: task_font
-            text_color: 0xFFC107
-        - obj:
-            id: task_list
-            x: 16
-            y: 90
-            width: 768
-            height: 374
-            bg_opa: TRANSP
-            border_width: 0
-            pad_all: 4
-            layout:
-              type: flex
-              flex_flow: column
-              pad_row: 10
-            widgets: []
-            scrollbar_mode: AUTO
-        - label:
-            id: all_done_label
-            align: BOTTOM_MID
-            y: -12
-            hidden: true
-            text: "All done! Great job!"
-            text_font: title_font
-            text_color: 0x66BB6A

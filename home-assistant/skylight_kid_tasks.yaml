@@ -27,6 +27,7 @@ template:
               {%- set ns.items = ns.items + [{
                 'u': c.id | string,
                 't': c.summary or 'Task',
+                'e': (c.emoji or '') | replace('\ufe0f', ''),
                 'd': (c.status in ['complete', 'completed']) or (c.completed_on is not none) or (c.completed_at is not none),
                 'p': c.reward_points | int(0),
                 'h': c.start_time or ''
